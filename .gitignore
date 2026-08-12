@@ -1,0 +1,17 @@
+# Build artifacts
+.build/
+dist/
+.swiftpm/
+
+# Node
+Sidecar/node_modules/
+Sidecar/screenshots/
+
+# Generated icon intermediates (regenerate via Scripts/generate-icon.swift)
+Icon/AppIcon.iconset/
+
+# macOS
+.DS_Store
+
+# Local tooling config
+.claude/

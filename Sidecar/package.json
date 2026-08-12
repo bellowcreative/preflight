@@ -1,0 +1,15 @@
+{
+  "name": "preflight-sidecar",
+  "version": "1.0.0",
+  "description": "QA toolkit (cross-browser screenshots + broken-link crawl) used as a sidecar process by the Preflight app, and standalone via CLI.",
+  "private": true,
+  "main": "run.js",
+  "scripts": {
+    "check": "node check-browsers.js",
+    "crawl": "node crawl-links.js",
+    "qa": "node qa.js"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  }
+}
