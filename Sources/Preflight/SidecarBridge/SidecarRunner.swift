@@ -9,6 +9,7 @@ enum SidecarMode: String {
     case security
     case dns
     case tracking
+    case sitemap
 }
 
 enum SidecarError: LocalizedError {

@@ -211,6 +211,22 @@ private struct TrackingResultDetail: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .textSelection(.enabled)
+                                if let likelySource = tracker.likelySource {
+                                    Text("Likely added via: \(likelySource)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if let scriptPath = tracker.scriptPath {
+                                    Text("Script path: \(scriptPath)")
+                                        .font(.system(.caption, design: .monospaced))
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                }
+                                if tracker.likelySource == nil && tracker.scriptPath == nil {
+                                    Text("Source not determined — likely added directly in theme code, via Google Tag Manager, or a method that isn't visible from the page.")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                }
                             }
                         }
                     }

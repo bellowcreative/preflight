@@ -7,6 +7,7 @@ enum Tool: String, CaseIterable, Identifiable {
     case crossBrowser
     case dns
     case security
+    case sitemap
     case tracking
 
     var id: String { rawValue }
@@ -17,6 +18,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .crossBrowser: return "Cross Browser Check"
         case .dns: return "DNS & WHOIS Lookup"
         case .security: return "Security & SSL Scan"
+        case .sitemap: return "Sitemap Lookup"
         case .tracking: return "Tracking & Pixel Lookup"
         }
     }
@@ -27,6 +29,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .crossBrowser: return "rectangle.on.rectangle"
         case .dns: return "server.rack"
         case .security: return "lock.shield"
+        case .sitemap: return "list.bullet.indent"
         case .tracking: return "target"
         }
     }
@@ -57,6 +60,18 @@ struct ContentView: View {
                 .padding(.vertical, 10)
                 .background(Color.black.opacity(0.92))
             }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    Divider()
+                    SettingsLink {
+                        Label("Settings", systemImage: "gearshape")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                }
+            }
         } detail: {
             Group {
                 switch selectedTool {
@@ -64,6 +79,7 @@ struct ContentView: View {
                 case .brokenLinks: BrokenLinkCheckerView()
                 case .security: SecurityCheckView()
                 case .dns: DNSCheckView()
+                case .sitemap: SitemapCheckView()
                 case .tracking: TrackingCheckView()
                 case .none: EmptyToolState()
                 }

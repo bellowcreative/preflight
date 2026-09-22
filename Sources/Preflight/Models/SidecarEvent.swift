@@ -60,6 +60,7 @@ struct SidecarEvent: Decodable {
         case whoisResult = "whois_result"
         case whoisUnavailable = "whois_unavailable"
         case trackingResult = "tracking_result"
+        case sitemapResult = "sitemap_result"
         case summary
         case done
         case error
@@ -122,6 +123,13 @@ struct SidecarEvent: Decodable {
     let found: [DetectedTracker]?
     let loadError: String?
 
+    // sitemap_result
+    let sitemapFound: Bool?
+    let sitemapUrl: String?
+    let pageCount: Int?
+    let urls: [String]?
+    let truncated: Bool?
+
     // summary
     let screenshots: SummaryScreenshots?
     let links: SummaryLinks?
@@ -135,6 +143,7 @@ struct SidecarEvent: Decodable {
              visited, queued, checked, total, error, foundOn,
              httpsEnforced, httpsDetail, certValid, certDetail, mixedContent, headers,
              records, whoisServer, rawText, parsed, found, loadError,
+             sitemapFound, sitemapUrl, pageCount, urls, truncated,
              screenshots, links, exitCode
     }
 
