@@ -7,6 +7,18 @@
  * analytics/ad-pixel patterns. Where possible, extracts the tracker's own
  * ID (GA4 measurement ID, GTM container ID, Meta Pixel ID, etc) so the
  * result is directly actionable, not just "present/absent".
+ *
+ * Two more signals, both best-effort:
+ *  - scriptPath: if the tracker's own script happened to load from the
+ *    site's own domain (rare — most trackers load straight from Google's/
+ *    Meta's CDN — but some privacy-focused setups proxy/self-host them),
+ *    the real file path on the server is genuinely observable and shown.
+ *  - likelySource: a curated list of known WordPress plugins that commonly
+ *    add each tracker type, detected via their asset paths
+ *    (/wp-content/plugins/<slug>/...) or distinctive HTML markers they
+ *    leave behind. This is a heuristic, not a guarantee — plenty of sites
+ *    add tracking directly in theme code or via GTM, which leaves no such
+ *    trace, and non-WordPress sites won't match at all.
  */
 
 const { chromium } = require('playwright');
@@ -92,6 +104,89 @@ const TRACKERS = [
   },
 ];
 
+// Known WordPress plugins that commonly add each tracker type, keyed by
+// their real wordpress.org slugs (verified against the plugin directory).
+// appliesTo: null means the plugin is a generic code injector that could
+// plausibly carry any tracker type.
+const PLUGIN_SIGNATURES = [
+  {
+    name: 'Site Kit by Google',
+    slugs: ['google-site-kit'],
+    appliesTo: ['ga4', 'universal_analytics', 'gtm', 'google_ads'],
+  },
+  {
+    name: 'MonsterInsights',
+    slugs: ['google-analytics-for-wordpress'],
+    appliesTo: ['ga4', 'universal_analytics'],
+    htmlMarkers: ['monsterinsights'],
+  },
+  {
+    name: 'GTM4WP (Google Tag Manager for WordPress)',
+    slugs: ['duracelltomi-google-tag-manager'],
+    appliesTo: ['gtm'],
+    htmlMarkers: ['gtm4wp'],
+  },
+  {
+    name: 'Meta for WooCommerce',
+    slugs: ['facebook-for-woocommerce'],
+    appliesTo: ['meta_pixel'],
+  },
+  {
+    name: 'PixelYourSite',
+    slugs: ['pixelyoursite'],
+    appliesTo: ['meta_pixel', 'ga4', 'universal_analytics', 'pinterest', 'tiktok', 'google_ads'],
+    htmlMarkers: ['pixelyoursite'],
+  },
+  {
+    name: 'Pixel Manager for WooCommerce',
+    slugs: ['pixel-manager-for-woocommerce', 'woocommerce-google-adwords-conversion-tracking-tag'],
+    appliesTo: ['meta_pixel', 'ga4', 'universal_analytics', 'google_ads', 'pinterest', 'tiktok', 'snapchat'],
+  },
+  {
+    name: 'HubSpot',
+    slugs: ['leadin'],
+    appliesTo: ['hubspot'],
+  },
+  {
+    name: 'WPCode (Insert Headers and Footers)',
+    slugs: ['insert-headers-and-footers'],
+    appliesTo: null,
+  },
+];
+
+function findScriptPath(matchingUrls, pageOrigin) {
+  const sameOrigin = matchingUrls.find((u) => {
+    try {
+      return new URL(u).origin === pageOrigin;
+    } catch {
+      return false;
+    }
+  });
+  if (!sameOrigin) return null;
+  try {
+    return new URL(sameOrigin).pathname;
+  } catch {
+    return null;
+  }
+}
+
+function findLikelySource(trackerKey, allUrls, lowerHtml) {
+  for (const sig of PLUGIN_SIGNATURES) {
+    if (sig.appliesTo && !sig.appliesTo.includes(trackerKey)) continue;
+
+    const slugMatch = sig.slugs.some((slug) => {
+      const needle = `/wp-content/plugins/${slug}/`;
+      return allUrls.some((u) => u.includes(needle)) || lowerHtml.includes(needle);
+    });
+    const markerMatch = sig.htmlMarkers
+      ? sig.htmlMarkers.some((marker) => lowerHtml.includes(marker.toLowerCase()))
+      : false;
+
+    if (slugMatch || markerMatch) return sig.name;
+  }
+  return null;
+}
+
 /**
  * @param {string} url
  * @param {{
@@ -114,11 +209,15 @@ async function runTrackingCheck(url, hooks) {
   page.on('request', (request) => requestUrls.add(request.url()));
 
   let loadError = null;
+  let pageOrigin = null;
+  let html = '';
   try {
     await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
     // Give tags injected asynchronously (e.g. a pixel fired by GTM after
     // its own script loads) a moment to make their network calls.
     await page.waitForTimeout(2000);
+    pageOrigin = new URL(page.url()).origin;
+    html = await page.content();
   } catch (err) {
     loadError = err.message;
   }
@@ -131,6 +230,7 @@ async function runTrackingCheck(url, hooks) {
   onProgress({ type: 'phase', phase: 'analyzing' });
 
   const urls = Array.from(requestUrls);
+  const lowerHtml = html.toLowerCase();
   const found = [];
   for (const tracker of TRACKERS) {
     const matchingUrls = urls.filter((u) => tracker.matches(u));
@@ -144,6 +244,8 @@ async function runTrackingCheck(url, hooks) {
         key: tracker.key,
         name: tracker.name,
         detectedId: tracker.extractId(bestUrl),
+        scriptPath: pageOrigin ? findScriptPath(matchingUrls, pageOrigin) : null,
+        likelySource: findLikelySource(tracker.key, urls, lowerHtml),
       });
     }
   }
@@ -151,4 +253,4 @@ async function runTrackingCheck(url, hooks) {
   return { found, loadError };
 }
 
-module.exports = { runTrackingCheck, TRACKERS };
+module.exports = { runTrackingCheck, TRACKERS, PLUGIN_SIGNATURES };

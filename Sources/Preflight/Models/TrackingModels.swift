@@ -14,6 +14,15 @@ struct DetectedTracker: Codable, Hashable, Identifiable {
     let key: String
     let name: String
     let detectedId: String?
+    /// Real server file path, only ever populated in the rare case the
+    /// tracker's own script loaded from the site's own domain rather than
+    /// a third-party CDN (most trackers load from Google's/Meta's own CDN,
+    /// so this is usually nil — that's expected, not a bug).
+    let scriptPath: String?
+    /// Best-effort WordPress plugin attribution based on known asset paths
+    /// and HTML markers. A heuristic, not a guarantee — nil doesn't mean
+    /// there's no plugin, just that none of the known signatures matched.
+    let likelySource: String?
 }
 
 struct TrackingCheckResult: Codable, Hashable {

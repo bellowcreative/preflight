@@ -35,6 +35,8 @@ const hooks = {
   } else {
     for (const tracker of result.found) {
       console.log(`✓ ${tracker.name}${tracker.detectedId ? ` (${tracker.detectedId})` : ''}`);
+      if (tracker.likelySource) console.log(`    Likely added via: ${tracker.likelySource}`);
+      if (tracker.scriptPath) console.log(`    Script path: ${tracker.scriptPath}`);
     }
   }
 })();

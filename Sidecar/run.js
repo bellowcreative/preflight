@@ -25,6 +25,7 @@ const { runSecurityCheck } = require('./lib/securityCheck');
 const { resolveDnsRecords } = require('./lib/dnsCheck');
 const { lookupWhois } = require('./lib/whois');
 const { runTrackingCheck } = require('./lib/trackingCheck');
+const { runSitemapCheck } = require('./lib/sitemapCheck');
 
 function emit(event) {
   process.stdout.write(JSON.stringify(event) + '\n');
@@ -47,7 +48,7 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv);
-const VALID_MODES = ['screenshots', 'links', 'security', 'dns', 'tracking'];
+const VALID_MODES = ['screenshots', 'links', 'security', 'dns', 'tracking', 'sitemap'];
 
 if (!args.url) {
   emit({ type: 'error', message: 'Usage: node run.js <url> --mode=screenshots|links|security|dns [flags]' });
@@ -167,6 +168,22 @@ process.on('SIGINT', handleCancel);
       if (cancelled) return;
 
       emit({ type: 'tracking_result', found: result.found, loadError: result.loadError });
+      emit({ type: 'done', exitCode: 0 });
+      process.exit(0);
+    }
+
+    if (args.mode === 'sitemap') {
+      const result = await runSitemapCheck(args.url, hooks);
+      if (cancelled) return;
+
+      emit({
+        type: 'sitemap_result',
+        sitemapFound: result.found,
+        sitemapUrl: result.sitemapUrl,
+        pageCount: result.pageCount,
+        urls: result.urls,
+        truncated: result.truncated,
+      });
       emit({ type: 'done', exitCode: 0 });
       process.exit(0);
     }
